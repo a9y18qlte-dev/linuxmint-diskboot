@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ShellCheck 0.10.0
+        run: |
+          curl -fsSL https://github.com/koalaman/shellcheck/releases/download/v0.10.0/shellcheck-v0.10.0.linux.x86_64.tar.xz |
+            tar -xJ
+          sudo install -m 755 shellcheck-v0.10.0/shellcheck /usr/local/bin/shellcheck
+          shellcheck --version
+      - name: Run ShellCheck
+        run: shellcheck -x bin/linuxmint-diskboot lib/*.sh lib/loaders/*.sh tests/run.sh
+
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bash libarchive-tools
+      - name: Run the hermetic test suite
+        run: bash tests/run.sh
+
+  install:
+    name: Install layout
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install into a staging directory
+        run: make install PREFIX=/usr DESTDIR="$PWD/stage"
+      - name: Verify the installed tree
+        run: |
+          test -x stage/usr/bin/linuxmint-diskboot
+          test -f stage/usr/lib/linuxmint-diskboot/common.sh
+          test -f stage/usr/lib/linuxmint-diskboot/loaders/grub.sh
+          test -f stage/etc/linuxmint-diskboot.conf.example
+          test -f stage/usr/share/bash-completion/completions/linuxmint-diskboot
+          test -f stage/usr/share/zsh/site-functions/_linuxmint-diskboot
+          test -f stage/usr/share/fish/vendor_completions.d/linuxmint-diskboot.fish
+      - name: Run the installed binary
+        run: |
+          # <prefix>/bin/linuxmint-diskboot must resolve <prefix>/lib/linuxmint-diskboot.
+          stage/usr/bin/linuxmint-diskboot version
+          stage/usr/bin/linuxmint-diskboot --help >/dev/null
+          stage/usr/bin/linuxmint-diskboot list --store /nonexistent >/dev/null

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting guide
+    url: https://github.com/a9y18qlte-dev/linuxmint-diskboot/blob/main/docs/TROUBLESHOOTING.md
+    about: Common errors with the ESP, the FAT32 store and each boot loader
+  - name: How it works
+    url: https://github.com/a9y18qlte-dev/linuxmint-diskboot/blob/main/docs/HOW-IT-WORKS.md
+    about: The casper iso-scan/filename mechanism and what the tool writes
+  - name: Linux Mint support
+    url: https://discuss.linuxmint.org/
+    about: Problems with Linux Mint itself (installer, packages, hardware) belong here
